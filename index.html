@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSC309 W8 Code demo</title>
+    <style>
+        body {
+            margin: 20px;
+            display: grid;
+            place-items: center;
+            min-height: 20vh;
+        }
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            width: 350px;
+        }
+        .loading {
+            text-align: center;
+            font-size: 1.2em;
+            color: #555;
+        }
+        form div {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"],
+        input[type="password"] {
+            padding: 8px;
+            width: calc(100% - 20px);
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            width: 100%;
+            padding: 10px 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #status-message {
+            text-align: center;
+            font-size: 0.9em;
+            padding: 10px;
+            margin-top: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        .status-error {
+            display: block !important;
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status-info {
+            display: block !important;
+            background-color: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+        }
+        #login-container, #loading-container {
+            display: none;
+        }
+        body.show-login #login-container {
+            display: block;
+        }
+        body.loading #loading-container {
+            display: block;
+        }
+        #welcome-container {
+            display: none;
+        }
+        body.logged-in #welcome-container {
+            display: block;
+        }
+    </style>
+</head>
+<body class="loading">
+
+    <div id="loading-container" class="card loading">
+        <p>Validating session...</p>
+    </div>
+
+    <div id="login-container" class="card">
+        <h2>Login</h2>
+        <form id="login-form">
+            <div>
+                <label for="utorid">UTORid:</label>
+                <input type="text" id="utorid">
+            </div>
+            <div>
+                <label for="password">Password:</label>
+                <input type="password" id="password">
+            </div>
+            <button type="submit">Login</button>
+        </form>
+        <p id="status-message"></p>
+    </div>
+
+    <div id="welcome-container" class="card">
+        <h2 id="welcome-message" style="text-align: center; color: #1d643b;">Welcome</h2>
+    </div>
+
+
+    <script>
+        const BASE_URL = 'https://a2-demo.panchen.ca';
+
+        const loginForm = document.getElementById('login-form');
+        const statusMessage = document.getElementById('status-message');
+        const welcomeMessage = document.getElementById('welcome-message');
+
+        function showLoginForm() {
+            localStorage.removeItem('jwtToken');
+            localStorage.removeItem('userName');
+            document.body.className = 'show-login'; // Show login form
+        }
+
+        function showWelcomeScreen(name) {
+            welcomeMessage.textContent = `Welcome back: ${name}`;
+            document.body.className = 'logged-in'; // Show welcome screen
+        }
+
+        function validateToken() {
+            const savedToken = localStorage.getItem('jwtToken');
+            if (!savedToken) {
+                showLoginForm();
+                return;
+            }
+
+            // Using XMLHttpRequest
+            const req = new XMLHttpRequest();
+            req.onreadystatechange = function() {
+                // Must check if request is done
+                if (this.readyState === 4) {
+                    if (this.status === 200) {
+                        // Success
+                        const userData = JSON.parse(this.responseText);
+                        const userName = userData.name;
+                        localStorage.setItem('userName', userName);
+                        showWelcomeScreen(userName);
+                    } else {
+                        // Token is invalid (401, 403, etc.)
+                        console.error('Token validation failed:', this.status, this.responseText);
+                        showLoginForm();
+                    }
+                }
+            };
+            req.open("GET", `${BASE_URL}/users/me`);
+            req.setRequestHeader('Authorization', `Bearer ${savedToken}`); 
+            req.send();
+
+            /* Using fetch
+            async function validateTokenAsync() {
+                try {
+                    const userResponse = await fetch(`${BASE_URL}/users/me`, {
+                        method: 'GET',
+                        headers: { 'Authorization': `Bearer ${savedToken}` }
+                    });
+
+                    const userData = await userResponse.json();
+                    if (!userResponse.ok) {
+                        throw userData; // Token is invalid (401, 403, etc.)
+                    }
+
+                    const userName = userData.name;
+                    localStorage.setItem('userName', userName);
+                    showWelcomeScreen(userName);
+
+                } catch (error) {
+                    console.error('Token validation failed:', error);
+                    showLoginForm();
+                }
+            }
+            validateTokenAsync();
+            */
+        }
+
+        document.addEventListener('DOMContentLoaded', validateToken);
+
+        loginForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            
+            const utorid = document.getElementById('utorid').value;
+            const password = document.getElementById('password').value;
+
+            statusMessage.textContent = 'Logging in...';
+            statusMessage.className = 'status-info';
+
+            // Using XMLHttpRequest
+            const reqLogin = new XMLHttpRequest();
+            reqLogin.onreadystatechange = function() {
+                if (this.readyState === 4) {
+                    if (this.status === 200) {
+                        const loginData = JSON.parse(this.responseText);
+                        const token = loginData.token;
+                        const reqUser = new XMLHttpRequest();
+                        reqUser.onreadystatechange = function() {
+                            if (this.readyState === 4) {
+                                if (this.status === 200) {
+                                    const userData = JSON.parse(this.responseText);
+                                    const userName = userData.name;
+
+                                    localStorage.setItem('jwtToken', token);
+                                    localStorage.setItem('userName', userName);
+                                    showWelcomeScreen(userName);
+                                } else {
+                                    // Get User Failed
+                                    const error = JSON.parse(this.responseText);
+                                    const errorMessage = error.message || 'Failed to fetch user data.';
+                                    statusMessage.textContent = `Error: ${errorMessage}`;
+                                    statusMessage.className = 'status-error';
+                                }
+                            }
+                        };
+                        reqUser.open("GET", `${BASE_URL}/users/me`);
+                        reqUser.setRequestHeader('Authorization', `Bearer ${token}`);
+                        reqUser.send();
+
+                    } else {
+                        // Login Failed
+                        const error = JSON.parse(this.responseText);
+                        const errorMessage = error.message || 'Invalid credentials.';
+                        statusMessage.textContent = `Error: ${errorMessage}`;
+                        statusMessage.className = 'status-error';
+                    }
+                }
+            };
+            reqLogin.open("POST", `${BASE_URL}/auth/tokens`);
+            reqLogin.setRequestHeader('Content-Type', 'application/json');
+            reqLogin.send(JSON.stringify({ utorid, password }));
+
+            /* Using fetch
+            async function loginAsync() {
+                try {
+                    const loginResponse = await fetch(`${BASE_URL}/auth/tokens`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ utorid, password })
+                    });
+                    const loginData = await loginResponse.json();
+                    if (!loginResponse.ok) throw loginData;
+
+                    const token = loginData.token;
+
+                    // Request 2: Get User
+                    const userResponse = await fetch(`${BASE_URL}/users/me`, {
+                        method: 'GET',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const userData = await userResponse.json();
+                    if (!userResponse.ok) throw userData;
+
+                    const userName = userData.name;
+
+                    localStorage.setItem('jwtToken', token);
+                    localStorage.setItem('userName', userName);
+                    showWelcomeScreen(userName);
+
+                } catch (error) {
+                    const errorMessage = error.message || 'Invalid credentials.';
+                    statusMessage.textContent = `Error: ${errorMessage}`;
+                    statusMessage.className = 'status-error';
+                }
+            }
+            loginAsync();
+            */
+        });
+    </script>
+
+</body>
+</html>
