@@ -1,0 +1,81 @@
+body {
+    margin: 20px;
+    display: grid;
+    place-items: center;
+    min-height: 20vh;
+}
+.card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    width: 350px;
+}
+.loading {
+    text-align: center;
+    font-size: 1.2em;
+    color: #555;
+}
+form div {
+    margin-bottom: 15px;
+}
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+input[type="text"],
+input[type="password"] {
+    padding: 8px;
+    width: calc(100% - 20px);
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+button {
+    width: 100%;
+    padding: 10px 12px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+}
+button:hover {
+    background-color: #0056b3;
+}
+#status-message {
+    text-align: center;
+    font-size: 0.9em;
+    padding: 10px;
+    margin-top: 15px;
+    border-radius: 4px;
+    display: none;
+}
+.status-error {
+    display: block !important;
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+.status-info {
+    display: block !important;
+    background-color: #e2e3e5;
+    color: #383d41;
+    border: 1px solid #d6d8db;
+}
+#login-container, #loading-container {
+    display: none;
+}
+body.show-login #login-container {
+    display: block;
+}
+body.loading #loading-container {
+    display: block;
+}
+#welcome-container {
+    display: none;
+}
+body.logged-in #welcome-container {
+    display: block;
+}
